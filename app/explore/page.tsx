@@ -243,7 +243,7 @@ function ExploreContent() {
       </section>
 
       <footer className="mt-16 border-t border-[#24231f]/10 pt-6 text-center text-sm text-[#929189]">
-        Track. Learn. Tick. © 2026 pTick
+        be progressive © 2026 pTick
       </footer>
     </main>
   );

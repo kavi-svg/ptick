@@ -156,7 +156,7 @@ export default function AuthPage() {
             Make learning part of your routine.
           </h2>
         </div>
-          <p className="text-xs text-[#77776f]">Track. Learn. Tick.</p>
+          <p className="text-xs text-[#77776f]">be progressive</p>
       </section>
 
       <section className="flex min-h-screen items-center px-5 py-8 md:px-12 lg:px-20">

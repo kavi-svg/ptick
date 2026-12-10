@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "pTick — Track. Learn. Tick.",
+  title: "pTick — be progressive",
   description: "Discover coding videos, build learning habits, and connect with your community.",
 };
 

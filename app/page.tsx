@@ -187,7 +187,7 @@ export default function Home() {
           pTick<span className="text-[#b9a7ff]">.</span>
           <span className="absolute bottom-[-2px] left-[8px] text-[14px] font-bold leading-none text-[#c9bbff]/65 animate-pulse">✓</span>
         </Link>
-        <p className="mt-1 text-xs font-medium text-[#77776f]">Track. Learn. Tick.</p>
+        <p className="mt-1 text-xs font-medium text-[#77776f]">be progressive</p>
 
         <nav className="mt-6 flex gap-1 overflow-x-auto md:mt-10 md:flex-col md:overflow-visible">
           {navItems.map((item) => (
@@ -369,7 +369,7 @@ export default function Home() {
         </section>
 
         <footer className="mb-20 mt-12 border-t border-[#24231f]/10 pt-5 text-xs text-[#929189] md:mb-0">
-          Track. Learn. Tick. © 2026 pTick
+          be progressive © 2026 pTick
         </footer>
       </section>
 
