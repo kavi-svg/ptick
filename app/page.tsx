@@ -298,18 +298,23 @@ export default function Home() {
 
         <div className="mt-7 flex gap-4 overflow-x-auto pb-1 md:mt-8" aria-label="Learning spaces">
           {[
-            ["Your week", String(learningSessions.length), "bg-emerald-100 text-emerald-700"],
-            ["Explore", "▶", "bg-amber-100 text-amber-700"],
-            ["Community", "◉", "bg-rose-100 text-rose-700"],
-            ["Zodiac", "♎", "bg-violet-100 text-violet-700"],
-            ["Career", "↗", "bg-sky-100 text-sky-700"],
-          ].map(([label, mark, colors]) => (
-            <div key={label} className="shrink-0 text-center">
-              <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-white shadow-md ring-2 ring-[#6756a8]/20 ${colors}`}>
-                <span className="text-lg font-black">{mark}</span>
+            { label: "Your week", mark: String(learningSessions.length), colors: "bg-emerald-100 text-emerald-700", href: "/profile" },
+            { label: "Explore", mark: "▶", colors: "bg-amber-100 text-amber-700", href: "/explore" },
+            { label: "Community", mark: "◉", colors: "bg-rose-100 text-rose-700", href: "/community" },
+            { label: "Zodiac", mark: "♎", colors: "bg-violet-100 text-violet-700", href: "/zodiac" },
+            { label: "Career", mark: "↗", colors: "bg-sky-100 text-sky-700", href: "/career" },
+          ].map(({ label, mark, colors, href }) => (
+            <Link
+              key={label}
+              href={href}
+              aria-label={label === "Your week" ? `${mark} learning sessions this week` : `Go to ${label}`}
+              className="group shrink-0 rounded-md text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6756a8]"
+            >
+              <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-white shadow-md ring-2 ring-[#6756a8]/20 transition group-hover:scale-105 group-focus-visible:ring-4 ${colors}`}>
+                <span aria-hidden="true" className="text-lg font-black">{mark}</span>
               </div>
               <p className="mt-2 w-16 truncate text-[11px] font-semibold text-[#686860]">{label}</p>
-            </div>
+            </Link>
           ))}
         </div>
 
