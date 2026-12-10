@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+
+body {
+  background: #f5f4ef;
+  color: #20201f;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] main {
+  background: #0b0b0d !important;
+  color: #f5f4f7 !important;
+}
+
+html[data-theme="dark"] aside,
+html[data-theme="dark"] [class*="bg-[#fff"],
+html[data-theme="dark"] [class*="bg-[#fb"] {
+  background-color: #151518 !important;
+}
+
+html[data-theme="dark"] [class*="border-[#24231f"] {
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+html[data-theme="dark"] [class*="text-[#20201f"] {
+  color: #f5f4f7 !important;
+}
+
+html[data-theme="dark"] [class*="text-[#77776f"] {
+  color: rgba(245, 244, 247, 0.50) !important;
+}
+
+html[data-theme="dark"] [class*="text-[#57574f"] {
+  color: rgba(245, 244, 247, 0.68) !important;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
