@@ -14,7 +14,9 @@ The site is hosted on GitHub Pages, so it stays online when VS Code is closed. V
 
 - Dashboard with shortcuts to learning areas and weekly session count
 - Explore learning topics and open matching YouTube search results
+- Learning Room with embedded Python/AI lessons, a 20-minute study timer, daily streaks, and 10-day achievements
 - Community chat demo
+- Browser-only demo sign-in/sign-out when Supabase is not configured
 - Career direction finder with skills, projects, and a four-week path
 - Zodiac learning-style match and recommendations
 - Mock test with scoring and answer explanations
@@ -47,6 +49,29 @@ npm run dev
 
 Then open [http://localhost:3000](http://localhost:3000). Keep the terminal and development server running while using the local link.
 
+### Connect Supabase
+
+The Supabase MCP server is for AI development tools; it does not configure this
+website. To enable app sign-in, shared Learning Room progress, and live chat:
+
+1. In Supabase, open **Project Settings → API** and copy the project URL and
+   publishable (or legacy anon) key.
+2. Add these values to `.env.local` in the project root:
+
+   ```dotenv
+   NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_PUBLISHABLE_OR_ANON_KEY
+   ```
+
+3. Run `supabase/schema.sql` in the Supabase SQL Editor for a new database. If
+   the existing schema is already installed, run
+   `supabase/migrations/20261211_learning_room_progress.sql` instead.
+4. Restart the dev server. For GitHub Pages, add the same variables as GitHub
+   Actions secrets/variables and rebuild/redeploy the site.
+
+The anon/publishable key is intended for browser use; keep service-role keys
+private and never put them in `NEXT_PUBLIC_*` variables.
+
 To check a production build:
 
 ```powershell
@@ -60,7 +85,14 @@ GitHub Actions builds the Next.js static export and deploys it to GitHub Pages w
 
 ## Demo data and limitations
 
-This version is a static site. Sign-in, profile settings, chat, learning sessions, and preferences are browser-local demo data; they are not shared across browsers or devices. YouTube searches open YouTube in a new tab. Supabase client/schema files are provided as a foundation but are not connected to the live demo.
+Without Supabase app credentials, Learning Room streaks, completed lessons,
+chat, profile settings, and preferences are stored in the browser and are not
+shared across devices. The browser demo sign-in stores only a display name and
+email; it does not authenticate or store a password. A learning day is recorded
+after the 20-minute timer finishes while the Learning Room page is visible.
+With credentials configured and the schema installed, real sign-in, chat, and
+Learning Room progress use Supabase. Curated lessons play inside the Learning
+Room; Explore searches open YouTube in a new tab.
 
 ## Technology
 

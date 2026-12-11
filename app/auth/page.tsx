@@ -1,38 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState, useSyncExternalStore } from "react";
+import { FormEvent, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-
-interface Account {
-  name: string;
-  email: string;
-}
-
-let accountSnapshotRaw: string | null | undefined;
-let accountSnapshot: Account | null = null;
-
-function subscribeToAccount(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("ptick-account-change", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("ptick-account-change", callback);
-  };
-}
-
-function getAccountSnapshot() {
-  const raw = localStorage.getItem("ptick-account");
-  if (raw === accountSnapshotRaw) return accountSnapshot;
-
-  accountSnapshotRaw = raw;
-  accountSnapshot = raw ? (JSON.parse(raw) as Account) : null;
-  return accountSnapshot;
-}
-
-function getAccountServerSnapshot() {
-  return null;
-}
+import {
+  clearDemoAccount,
+  saveDemoAccount,
+  useAccount,
+} from "@/lib/supabase/use-account";
 
 export default function AuthPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signup");
@@ -42,50 +17,11 @@ export default function AuthPage() {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [supabaseAccount, setSupabaseAccount] = useState<Account | null>(null);
-
-  useEffect(() => {
-    if (!supabase) return;
-
-    void supabase.auth.getSession().then(({ data }) => {
-      const sessionUser = data.session?.user;
-      if (sessionUser) {
-        setSupabaseAccount({
-          name:
-            (sessionUser.user_metadata.name as string | undefined) ||
-            sessionUser.email?.split("@")[0] ||
-            "Learner",
-          email: sessionUser.email || "",
-        });
-      } else {
-        setSupabaseAccount(null);
-      }
-    });
-
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      const sessionUser = session?.user;
-      setSupabaseAccount(
-        sessionUser
-          ? {
-              name:
-                (sessionUser.user_metadata.name as string | undefined) ||
-                sessionUser.email?.split("@")[0] ||
-                "Learner",
-              email: sessionUser.email || "",
-            }
-          : null,
-      );
-    });
-
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  const localAccount = useSyncExternalStore(
-    subscribeToAccount,
-    getAccountSnapshot,
-    getAccountServerSnapshot,
-  );
-  const signedInAccount = supabase ? supabaseAccount : localAccount;
+  const {
+    account: signedInAccount,
+    isLoading: isAuthLoading,
+    error: authError,
+  } = useAccount();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,40 +43,81 @@ export default function AuthPage() {
       return;
     }
 
-    setIsSubmitting(true);
-
+    const normalizedName = name.trim();
     if (mode === "signup") {
-      const normalizedName = name.trim();
-
       if (!normalizedName) {
         setMessage("Enter your name.");
         return;
       }
-
-      const { error } = await supabase.auth.signUp({
-        email: normalizedEmail,
-        password,
-        options: { data: { name: normalizedName } },
-      });
-
-      setIsSubmitting(false);
-      setMessage(error ? error.message : "Account created. Check your email if confirmation is enabled.");
-      return;
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email: normalizedEmail,
-      password,
-    });
+    setIsSubmitting(true);
 
-    setIsSubmitting(false);
-    setMessage(error ? error.message : "Signed in successfully.");
+    try {
+      if (mode === "signup") {
+        const { error } = await supabase.auth.signUp({
+          email: normalizedEmail,
+          password,
+          options: { data: { name: normalizedName } },
+        });
+
+        setMessage(
+          error
+            ? error.message
+            : "Account created. Check your email if confirmation is enabled.",
+        );
+        return;
+      }
+
+      const { error } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
+
+      setMessage(error ? error.message : "Signed in successfully.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Could not complete sign-in.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   async function signOut() {
-    if (supabase) await supabase.auth.signOut();
-    localStorage.removeItem("ptick-account");
-    window.dispatchEvent(new Event("ptick-account-change"));
+    if (supabase) {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+    }
+    clearDemoAccount();
+    setMessage("Signed out.");
+  }
+
+  function continueInDemoMode() {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setMessage("Enter a valid email to continue in browser demo mode.");
+      return;
+    }
+
+    const demoName =
+      mode === "signup" ? name.trim() : normalizedEmail.split("@")[0];
+    if (!demoName) {
+      setMessage("Enter your name to continue in browser demo mode.");
+      return;
+    }
+
+    try {
+      saveDemoAccount({ name: demoName, email: normalizedEmail });
+      setMessage("");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Could not save the demo account.",
+      );
+    }
   }
 
   return (
@@ -165,7 +142,11 @@ export default function AuthPage() {
             ← Dashboard
           </Link>
 
-          {signedInAccount ? (
+          {isAuthLoading ? (
+            <p role="status" className="mt-10 text-sm text-[#77776f]">
+              Checking your sign-in…
+            </p>
+          ) : signedInAccount ? (
             <div className="mt-10 md:mt-0">
               <p className="text-xs font-semibold uppercase text-[#b9a7ff]">Signed in</p>
               <h1 className="mt-3 text-4xl font-bold">{signedInAccount.name}</h1>
@@ -195,6 +176,24 @@ export default function AuthPage() {
                 </button>
               </div>
 
+              {authError && (
+                <p role="alert" className="mt-5 text-sm text-rose-700">
+                  Could not check your Supabase session: {authError}
+                </p>
+              )}
+
+              {!supabase && (
+                <p
+                  role="status"
+                  className="mt-5 border-l-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm leading-6 text-[#57574f]"
+                >
+                  Supabase sign-in is not configured. Add
+                  {" "}NEXT_PUBLIC_SUPABASE_URL and
+                  {" "}NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local, then restart
+                  the app. Or use the browser-only demo below.
+                </p>
+              )}
+
               <form onSubmit={submit} className="mt-7 space-y-5">
                 {mode === "signup" && (
                   <div>
@@ -215,6 +214,22 @@ export default function AuthPage() {
                   {isSubmitting ? "Please wait" : mode === "signup" ? "Create account" : "Sign in"}
                 </button>
               </form>
+
+              {!supabase && (
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={continueInDemoMode}
+                    className="w-full rounded-md border border-[#24231f]/15 px-5 py-3.5 text-sm font-bold text-[#57574f] transition hover:border-[#24231f]/30 hover:bg-[#24231f]/5"
+                  >
+                    Continue in browser demo
+                  </button>
+                  <p className="mt-2 text-center text-xs text-[#929189]">
+                    Demo only: no password is saved, and this account is not
+                    secure or synced to Supabase.
+                  </p>
+                </div>
+              )}
             </>
           )}
         </div>

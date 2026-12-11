@@ -1,37 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ChangeEvent, useEffect, useSyncExternalStore } from "react";
-
-interface Account {
-  name: string;
-  email: string;
-}
-
-let accountSnapshotRaw: string | null | undefined;
-let accountSnapshot: Account | null = null;
-
-function subscribeToAccount(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("ptick-account-change", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("ptick-account-change", callback);
-  };
-}
-
-function getAccountSnapshot() {
-  const raw = localStorage.getItem("ptick-account");
-  if (raw === accountSnapshotRaw) return accountSnapshot;
-
-  accountSnapshotRaw = raw;
-  accountSnapshot = raw ? (JSON.parse(raw) as Account) : null;
-  return accountSnapshot;
-}
-
-function getAccountServerSnapshot() {
-  return null;
-}
+import { ChangeEvent, useEffect, useState, useSyncExternalStore } from "react";
+import { supabase } from "@/lib/supabase/client";
+import { clearDemoAccount, useAccount } from "@/lib/supabase/use-account";
 
 let avatarSnapshotRaw: string | null | undefined;
 let avatarSnapshot = "";
@@ -109,11 +81,8 @@ export default function ProfilePage() {
     window.dispatchEvent(new Event("ptick-theme-change"));
   }
 
-  const account = useSyncExternalStore(
-    subscribeToAccount,
-    getAccountSnapshot,
-    getAccountServerSnapshot,
-  );
+  const { account } = useAccount();
+  const [authError, setAuthError] = useState("");
   const avatar = useSyncExternalStore(
     subscribeToAvatar,
     getAvatarSnapshot,
@@ -140,9 +109,15 @@ export default function ProfilePage() {
     window.dispatchEvent(new Event("ptick-avatar-change"));
   }
 
-  function signOut() {
-    localStorage.removeItem("ptick-account");
-    window.dispatchEvent(new Event("ptick-account-change"));
+  async function signOut() {
+    if (supabase) {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        setAuthError(error.message);
+        return;
+      }
+    }
+    clearDemoAccount();
   }
 
   return (
@@ -245,6 +220,11 @@ export default function ProfilePage() {
             >
               Sign out
             </button>
+            {authError && (
+              <p role="alert" className="mt-3 text-sm text-rose-700">
+                Could not sign out: {authError}
+              </p>
+            )}
           </>
         ) : (
           <>

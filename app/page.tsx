@@ -2,7 +2,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { supabase } from "@/lib/supabase/client";
+import { clearDemoAccount, useAccount } from "@/lib/supabase/use-account";
 
 const sections = [
   { title: "Explore", description: "Find practical videos for your next skill.", code: "01", href: "/explore", accent: "text-emerald-300", line: "border-emerald-400" },
@@ -22,36 +24,6 @@ const navItems = [
   { label: "Mock Test", href: "/mock-test" },
   { label: "Profile", href: "/profile" },
 ];
-
-interface Account {
-  name: string;
-  email: string;
-}
-
-let accountSnapshotRaw: string | null | undefined;
-let accountSnapshot: Account | null = null;
-
-function subscribeToAccount(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("ptick-account-change", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("ptick-account-change", callback);
-  };
-}
-
-function getAccountSnapshot() {
-  const raw = localStorage.getItem("ptick-account");
-  if (raw === accountSnapshotRaw) return accountSnapshot;
-
-  accountSnapshotRaw = raw;
-  accountSnapshot = raw ? (JSON.parse(raw) as Account) : null;
-  return accountSnapshot;
-}
-
-function getAccountServerSnapshot() {
-  return null;
-}
 
 let avatarSnapshotRaw: string | null | undefined;
 let avatarSnapshot = "";
@@ -83,6 +55,7 @@ interface LearningSession {
   title: string;
 }
 
+const emptyLearningSessions: LearningSession[] = [];
 let sessionsSnapshotRaw: string | null | undefined;
 let sessionsSnapshot: LearningSession[] = [];
 
@@ -105,7 +78,7 @@ function getSessionsSnapshot() {
 }
 
 function getSessionsServerSnapshot() {
-  return [] as LearningSession[];
+  return emptyLearningSessions;
 }
 
 type ThemeMode = "light" | "dark" | "system";
@@ -159,11 +132,8 @@ export default function Home() {
     window.dispatchEvent(new Event("ptick-theme-change"));
   }
 
-  const account = useSyncExternalStore(
-    subscribeToAccount,
-    getAccountSnapshot,
-    getAccountServerSnapshot,
-  );
+  const { account } = useAccount();
+  const [authError, setAuthError] = useState("");
   const learningSessions = useSyncExternalStore(
     subscribeToSessions,
     getSessionsSnapshot,
@@ -175,9 +145,15 @@ export default function Home() {
     getAvatarServerSnapshot,
   );
 
-  function signOut() {
-    localStorage.removeItem("ptick-account");
-    window.dispatchEvent(new Event("ptick-account-change"));
+  async function signOut() {
+    if (supabase) {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        setAuthError(error.message);
+        return;
+      }
+    }
+    clearDemoAccount();
   }
 
   return (
@@ -295,6 +271,12 @@ export default function Home() {
             </div>
           )}
         </header>
+
+        {authError && (
+          <p role="alert" className="mt-4 text-sm text-rose-700">
+            Could not sign out: {authError}
+          </p>
+        )}
 
         <div className="mt-7 flex gap-4 overflow-x-auto pb-1 md:mt-8" aria-label="Learning spaces">
           {[

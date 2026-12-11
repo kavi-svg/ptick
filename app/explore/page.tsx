@@ -3,8 +3,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { FormEvent, Suspense, useEffect, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { recordLearningSession } from "@/lib/learning-progress";
 
 const categories = [
   { name: "Python", query: "Python programming tutorial", icon: "🐍" },
@@ -35,9 +36,9 @@ function ExploreContent() {
   const topic = searchParams.get("topic")?.trim();
   const [searchText, setSearchText] = useState(topic || "");
   const [activeQuery, setActiveQuery] = useState(topic || categories[0].query);
-  const [videos, setVideos] = useState<VideoResult[]>([]);
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const videos: VideoResult[] = [];
+  const error = "";
+  const isLoading = false;
   const [completedIds, setCompletedIds] = useState<string[]>(() => {
     if (typeof window === "undefined") return [];
 
@@ -48,12 +49,6 @@ function ExploreContent() {
     return sessions.map((session) => session.id);
   });
 
-  useEffect(() => {
-    setVideos([]);
-    setIsLoading(false);
-    setError("");
-  }, [activeQuery]);
-
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = searchText.trim();
@@ -63,18 +58,8 @@ function ExploreContent() {
   function markAsLearned(video: VideoResult) {
     if (completedIds.includes(video.id)) return;
 
-    const stored = localStorage.getItem("ptick-learning-sessions");
-    const sessions = stored
-      ? (JSON.parse(stored) as { id: string; title: string }[])
-      : [];
-    const nextSessions = [
-      ...sessions,
-      { id: video.id, title: video.title },
-    ];
-
-    localStorage.setItem("ptick-learning-sessions", JSON.stringify(nextSessions));
+    recordLearningSession({ id: video.id, title: video.title });
     setCompletedIds((current) => [...current, video.id]);
-    window.dispatchEvent(new Event("ptick-session-change"));
   }
 
   return (

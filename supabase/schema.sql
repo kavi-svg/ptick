@@ -27,12 +27,20 @@ create table if not public.learning_progress (
   created_at timestamptz not null default now()
 );
 
+create table if not public.learning_activity_days (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  activity_date date not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, activity_date)
+);
+
 create unique index if not public.learning_progress_user_title
   on public.learning_progress (user_id, title);
 
 alter table public.profiles enable row level security;
 alter table public.community_messages enable row level security;
 alter table public.learning_progress enable row level security;
+alter table public.learning_activity_days enable row level security;
 
 create policy "Profiles are viewable by everyone"
   on public.profiles for select using (true);
@@ -59,6 +67,20 @@ create policy "Users can manage their learning progress"
   to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+create policy "Users can manage their learning activity days"
+  on public.learning_activity_days for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+do $$
+begin
+  alter publication supabase_realtime add table public.community_messages;
+exception
+  when duplicate_object then null;
+end;
+$$;
 
 create or replace function public.handle_new_user()
 returns trigger
