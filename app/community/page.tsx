@@ -440,10 +440,9 @@ export default function CommunityPage() {
           String(activityDate.getMonth() + 1).padStart(2, "0"),
           String(activityDate.getDate()).padStart(2, "0"),
         ].join("-");
-        const { error } = await client.from("learning_activity_days").upsert(
-          { user_id: data.user.id, activity_date: localDate },
-          { onConflict: "user_id,activity_date", ignoreDuplicates: true },
-        );
+        const { error } = await client.rpc("record_learning_activity", {
+          p_activity_date: localDate,
+        });
         if (error) {
           setProgressError(getErrorMessage(error));
           return false;

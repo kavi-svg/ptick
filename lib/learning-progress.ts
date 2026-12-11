@@ -19,6 +19,7 @@ export interface LearningProgress {
 }
 
 const activityStorageKey = "ptick-learning-activity-days";
+const activitySessionsStorageKey = "ptick-learning-activity-sessions";
 const emptyProgress: LearningProgress = {
   activeDates: [],
   currentStreak: 0,
@@ -26,6 +27,7 @@ const emptyProgress: LearningProgress = {
   totalActiveDays: 0,
   activeToday: false,
 };
+const emptyActivitySessions: Record<string, number> = {};
 
 function getLocalDateKey(date = new Date()) {
   const year = date.getFullYear();
@@ -92,8 +94,15 @@ function readActiveDates() {
   return raw ? (JSON.parse(raw) as string[]) : [];
 }
 
+function readActivitySessions() {
+  const raw = localStorage.getItem(activitySessionsStorageKey);
+  return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+}
+
 let snapshotRaw: string | null | undefined;
 let progressSnapshot = emptyProgress;
+let activitySessionsSnapshotRaw: string | null | undefined;
+let activitySessionsSnapshot = emptyActivitySessions;
 
 export function subscribeToLearningProgress(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -117,6 +126,28 @@ export function getLearningProgressServerSnapshot() {
   return emptyProgress;
 }
 
+export function getLearningActivitySessionsSnapshot() {
+  const sessionsRaw = localStorage.getItem(activitySessionsStorageKey);
+  const datesRaw = localStorage.getItem(activityStorageKey);
+  const raw = `${sessionsRaw || ""}\n${datesRaw || ""}`;
+  if (raw === activitySessionsSnapshotRaw) return activitySessionsSnapshot;
+
+  activitySessionsSnapshotRaw = raw;
+  const sessions = sessionsRaw
+    ? (JSON.parse(sessionsRaw) as Record<string, number>)
+    : {};
+  const activeDates = datesRaw ? (JSON.parse(datesRaw) as string[]) : [];
+  for (const date of activeDates) {
+    sessions[date] ??= 1;
+  }
+  activitySessionsSnapshot = sessions;
+  return activitySessionsSnapshot;
+}
+
+export function getLearningActivitySessionsServerSnapshot() {
+  return emptyActivitySessions;
+}
+
 export function recordLearningDay() {
   const activeDates = readActiveDates();
   const today = getLocalDateKey();
@@ -124,6 +155,12 @@ export function recordLearningDay() {
     activeDates.push(today);
     localStorage.setItem(activityStorageKey, JSON.stringify(activeDates));
   }
+  const activitySessions = readActivitySessions();
+  activitySessions[today] = (activitySessions[today] || 0) + 1;
+  localStorage.setItem(
+    activitySessionsStorageKey,
+    JSON.stringify(activitySessions),
+  );
   window.dispatchEvent(new Event("ptick-progress-change"));
 }
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { clearDemoAccount, useAccount } from "@/lib/supabase/use-account";
+import LearningActivityHeatmap from "./learning-activity-heatmap";
 
 const sections = [
   { title: "Explore", description: "Find practical videos for your next skill.", code: "01", href: "/explore", accent: "text-emerald-300", line: "border-emerald-400" },
@@ -328,6 +329,8 @@ export default function Home() {
             </div>
           </div>
         </div>
+
+        <LearningActivityHeatmap />
 
         <section className="mt-10">
           <div className="flex items-end justify-between border-b border-white/8 pb-4">

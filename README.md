@@ -67,9 +67,10 @@ website. To enable app sign-in, shared Learning Room progress, and live chat:
    an existing database, run
    `supabase/migrations/20261211_community_messages.sql` first, then
    `supabase/migrations/20261211_learning_room_progress.sql` and
-   `supabase/migrations/20261211_learning_progress.sql`. These migrations
-   create missing chat, activity-day, and lesson-progress tables and refresh
-   the API schema cache.
+   `supabase/migrations/20261211_learning_progress.sql` and
+   `supabase/migrations/20261211_learning_activity_intensity.sql`. These
+   migrations create missing chat, activity-day, and lesson-progress tables,
+   enable session-count heatmap data, and refresh the API schema cache.
 4. Restart the dev server. For GitHub Pages, add the same variables as GitHub
    Actions secrets/variables and rebuild/redeploy the site.
 
